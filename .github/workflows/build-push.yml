@@ -1,0 +1,40 @@
+name: Build & Push Image
+
+on:
+  push:
+    branches: [dev, prod]
+
+env:
+  IMAGE_NAME: yourdockerhubusername/ml-backend
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Docker login
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build & Push
+        run: |
+          SHA=${GITHUB_SHA::7}
+          BRANCH=${GITHUB_REF##*/}
+
+          docker build -t $IMAGE_NAME:$SHA .
+
+          if [ "$BRANCH" = "dev" ]; then
+            docker tag $IMAGE_NAME:$SHA $IMAGE_NAME:dev-$SHA
+            docker push $IMAGE_NAME:dev-$SHA
+          fi
+
+          if [ "$BRANCH" = "prod" ]; then
+            docker tag $IMAGE_NAME:$SHA $IMAGE_NAME:prod-$SHA
+            docker push $IMAGE_NAME:prod-$SHA
+          fi
+
+          docker push $IMAGE_NAME:$SHA
